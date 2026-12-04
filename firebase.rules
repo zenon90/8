@@ -1,0 +1,30 @@
+// Firestore Rules — راجعها وعدّلها قبل الإطلاق العام.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn(){ return request.auth != null; }
+    function owner(){ return signedIn() && request.auth.token.email == 'zenon.90x@gmail.com'; }
+    function staff(){ return owner() || (signedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'); }
+    match /users/{uid} {
+      allow read: if true;
+      allow create: if signedIn() && request.auth.uid == uid;
+      allow update: if (signedIn() && request.auth.uid == uid) || owner();
+      allow delete: if owner();
+    }
+    match /posts/{postId} {
+      allow read: if true;
+      allow create, update: if staff();
+      allow delete: if owner();
+      match /{sub}/{item} {
+        allow read: if true;
+        allow create: if signedIn() && (sub == 'comments' || sub == 'reactions');
+        allow delete: if owner() || (signedIn() && resource.data.uid == request.auth.uid);
+      }
+    }
+    match /{collectionName}/{docId} {
+      allow read: if true;
+      allow create: if signedIn() && collectionName in ['works','collabs','delivered','serviceRequests','developerRequests','apiApps','settings'];
+      allow update, delete: if owner();
+    }
+  }
+}

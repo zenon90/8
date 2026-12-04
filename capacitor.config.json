@@ -1,0 +1,8 @@
+{
+  "appId": "com.zenon90.app",
+  "appName": "Zenon",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  }
+}
